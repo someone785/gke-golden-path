@@ -54,5 +54,16 @@ spec:
               path: /healthz
               port: http
             periodSeconds: 10
-          # 【トレースの送り先 (OTEL_EXPORTER_OTLP_ENDPOINT) はまだ設定しない】kind には OTel Collector がない。
-          # GKE で OTel Demo の Collector に送る設定は、フェーズ 3 のステップ 7 (SLO) で足す
+          # トレースを OTel Demo に同梱の Collector に送る。Collector が span_metrics を作り、SLO の SLI になる (ADR 0012)
+          env:
+            - name: POD_NAMESPACE
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.namespace
+            # 【kind には Collector がない】名前を引けずに送れないだけで、サービスは動く (トレースは捨てられる)
+            - name: OTEL_EXPORTER_OTLP_ENDPOINT
+              value: http://otel-collector.otel-demo.svc.cluster.local:4318
+            # 【namespace を resource の属性に入れる】SLO は prod (<名前>-prod) だけを数えるので、dev と prod を見分けるため。
+            # 同梱の Prometheus は k8s.namespace.name を k8s_namespace_name のラベルにする (chart の promote_resource_attributes)
+            - name: OTEL_RESOURCE_ATTRIBUTES
+              value: k8s.namespace.name=$(POD_NAMESPACE)

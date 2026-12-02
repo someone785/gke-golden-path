@@ -1,0 +1,38 @@
+# stargazer の SLO (ADR 0012)。ゴールデンパスのテンプレートから作った。
+# scripts/gen-slo-rules.sh が、gitops/workloads/*/slo/*.sloth.yaml をすべて集めて Prometheus のルールにする。
+# 【ルールが入るのは OTel Demo に同梱の Prometheus】監視の部品はサービスごとに足さない (CLAUDE.md)。生成物は
+# gitops/workloads/otel-demo/values-slo-rules.yaml。この定義を直したら gen-slo-rules.sh を実行して、両方をコミットする。
+#
+# SLI は、同梱の OTel Collector の span_metrics がトレースから作るメトリクス。サービスに計装を足さない。
+# 【prod だけを数える】dev の失敗でアラートを鳴らさないため、namespace (Deployment の OTEL_RESOURCE_ATTRIBUTES) で絞る。
+version: "prometheus/v1"
+service: "stargazer"
+labels:
+  owner: "gke-golden-path"
+slos:
+  - name: "requests-availability"
+    # 【99% は雛形の初期値】サービスに合わせて見直す。checkout (99%) と同じく、デモで数分のうちに鳴る値にしてある
+    objective: 99.0
+    description: "stargazer (prod) の HTTP のリクエストの成功率。5xx を失敗とする"
+    sli:
+      events:
+        # otelhttp は、5xx を返した server の span の status を ERROR にする (4xx は失敗にしない)。
+        # /healthz は span を作らないので、ヘルスチェックは数に入らない
+        error_query: |
+          sum(rate(traces_span_metrics_calls_total{service_name="stargazer",k8s_namespace_name="stargazer-prod",span_kind="SPAN_KIND_SERVER",status_code="STATUS_CODE_ERROR"}[{{.window}}]))
+        total_query: |
+          sum(rate(traces_span_metrics_calls_total{service_name="stargazer",k8s_namespace_name="stargazer-prod",span_kind="SPAN_KIND_SERVER"}[{{.window}}]))
+    alerting:
+      # アラートの名前はサービスごとに分ける (例: StargazerRequestsErrorBudgetBurn)。Runbook はこの名前で探す
+      name: StargazerRequestsErrorBudgetBurn
+      labels:
+        category: "availability"
+      annotations:
+        summary: "stargazer (prod) の 5xx が増え、エラーバジェットを速く消費している"
+        runbook_url: "https://github.com/someone785/gke-golden-path/blob/main/docs/runbooks/stargazer.md"
+      page_alert:
+        labels:
+          severity: "page"
+      ticket_alert:
+        labels:
+          severity: "ticket"

@@ -81,7 +81,8 @@ jobs:
 
       # ゴールデンパスのテンプレート (templates/service-go/) から試しにサービスを作り、images.yml と同じ検査が通るかを見る (ADR 0011)。
       # 【雛形が壊れたまま放置されないように、毎回確かめる】作ったファイルは CI の作業ディレクトリにだけ残り、コミットしない。
-      # 【最後のステップに置く】作ったファイルが、ほかの検査 (pre-commit、kustomize build) に混ざらないように
+      # new-service.sh は SLO のルール (otel-demo/values-slo-rules.yaml) も作り直し、promtool で検査する (ADR 0012)。
+      # 【最後のステップに置く】作ったファイルが、ほかの検査 (pre-commit、kustomize build、SLO のルールの一致) に混ざらないように
       - name: template smoke test
         run: |
           scripts/new-service.sh ci-smoke
