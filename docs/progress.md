@@ -107,6 +107,11 @@
   - `gen-slo-rules.sh` の出力の順番を、ロケールに左右されないようにした (`LC_ALL=C sort`、glob を使わない)
   - 手元 (リポジトリのコピー) で `new-service.sh star-gazer` を試し、`StarGazerRequestsErrorBudgetBurn` のルールができ、`--check` と promtool が通った
   - 次: GKE で確かめる (ADR 0012 の未確認: `k8s_namespace_name` のラベル、`span_kind` の値、ダッシュボードの一覧)。ステップ 9・10 と合わせて GKE を動かす
+- **2026-12-02: フェーズ 3 のステップ 8 (Renovate)** を書いた (ADR 0013)
+  - `.github/renovate.json5`: `config:best-practices`、週 1 回、公開から 7 日たった版だけ、automerge しない。版をそろえる組 (Go、ArgoCD の chart、Kyverno、kind、Go のモジュール) は 1 つの PR にする
+  - 自分のイメージ、kubectl のマイナー以上、promtool は対象外 (理由は ADR 0013)
+  - Renovate 44.252.7 (2 週間以上前の版) の `renovate-config-validator --strict` が通り、`--dry-run=extract` で固定箇所がすべて読み取られた
+  - 次: ユーザーが Mend の Renovate の GitHub App をこのリポジトリにだけ入れる → Dependency Dashboard の issue と、最初の PR が来るのを確かめる
 
 ## 期限 (重要)
 - 無料クレジットの期限は **2027-01-27**。課金アカウントは有料に切り替え済みなので、期限を過ぎると**実費で課金される**。
@@ -137,6 +142,7 @@
 | 2026-11-18 | リポジトリは常に public にする (2026-11-19 に public にした) (kind をたびたび動かすため。公開の前に gitleaks で全履歴を検査した) | — |
 | 2026-12-02 | ゴールデンパスのテンプレートは、リポジトリの中の雛形とスクリプトで作る | [0011](adr/0011-service-template.md) |
 | 2026-12-02 | 新しいサービスの SLO・アラート・ダッシュボードは、同梱の監視の部品に自動で乗せる | [0012](adr/0012-slo-for-new-services.md) |
+| 2026-12-02 | 依存の更新は、Renovate の GitHub App で、週に 1 回、人がマージする PR にする | [0013](adr/0013-renovate.md) |
 | 2026-11-19 | Kyverno の ImageValidatingPolicy で署名と SBOM を確かめ、ValidatingPolicy で方針を守らせる | [0010](adr/0010-kyverno-image-validating-policy.md) |
 | 2026-11-19 | dev / prod は 1 つのクラスタの namespace で分け、dev は CI が自動で、prod は PR で入れる | [0009](adr/0009-dev-prod-and-promotion.md) |
 | 2026-11-18 | 自分でビルドしたイメージは GHCR に置く | [0007](adr/0007-image-registry-ghcr.md) |

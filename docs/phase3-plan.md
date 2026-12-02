@@ -25,6 +25,7 @@
 | 0010 | Kyverno のポリシーの種類 | ImageValidatingPolicy と ValidatingPolicy (CEL) |
 | 0011 | テンプレートの作り方 | `templates/service-go/` を雛形にし、`scripts/new-service.sh` でコピーして名前を置き換える (Backstage はフェーズ 4) → 決定 (2026-12-02) |
 | 0012 | 新しいサービスの SLO とダッシュボード | サービスごとの Sloth の定義を集めて、同梱の Prometheus に入れる。ダッシュボードは同梱の Grafana → 決定 (2026-12-02) |
+| 0013 | 依存の更新 | Renovate の GitHub App。週 1 回、7 日たった版だけ、人がマージ → 決定 (2026-12-02) |
 
 【未確認】Cosign の keyless 署名を Kyverno で検証するときの設定 (issuer、subject の書き方)、SBOM の attestation の検証の書き方。実装の前に公式のドキュメントで確かめる。
 
