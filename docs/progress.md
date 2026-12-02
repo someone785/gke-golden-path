@@ -111,7 +111,9 @@
   - `.github/renovate.json5`: `config:best-practices`、週 1 回、公開から 7 日たった版だけ、automerge しない。版をそろえる組 (Go、ArgoCD の chart、Kyverno、kind、Go のモジュール) は 1 つの PR にする
   - 自分のイメージ、kubectl のマイナー以上、promtool は対象外 (理由は ADR 0013)
   - Renovate 44.252.7 (2 週間以上前の版) の `renovate-config-validator --strict` が通り、`--dry-run=extract` で固定箇所がすべて読み取られた
-  - 次: ユーザーが Mend の Renovate の GitHub App をこのリポジトリにだけ入れる → Dependency Dashboard の issue と、最初の PR が来るのを確かめる
+  - 2026-12-02: Mend の Renovate の App を入れた (Renovate Only、Scan and Alert)。Dependency Dashboard (issue #4) に固定箇所がすべて出た。gitleaks 8.30.1 の PR (#5) で、Renovate が `mise.lock` も更新し、チェックサムが公式の値と一致し、CI が通った (流れの保守の部分が動いた)
+  - 【「Scan Only」(既定) を選ぶと silent になり、PR が来ない】登録の画面で「Scan and Alert」を選ぶ
+  - 来る予定の PR で注意するもの: `ubuntu 26.04` (CI のランナー)、`kindest/node v1.37.0` (kind 0.33.0 で動くか未確認)、`opentelemetry-demo 0.42.8` (同梱の Prometheus が変わるなら promtool を合わせる)
 
 ## 期限 (重要)
 - 無料クレジットの期限は **2027-01-27**。課金アカウントは有料に切り替え済みなので、期限を過ぎると**実費で課金される**。

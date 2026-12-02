@@ -31,3 +31,7 @@
 - 【ADR 0005 の「チェックサムを公式の値と照らす」は、PR の差分で行う】`mise lock` が書いたチェックサムと `provenance` を、PR で確かめてからマージする。
 - 【go.mod の `go` の行は上げない】Renovate の既定。Go 本体の版は mise と Dockerfile のイメージ (グループ `Go`) で上げる。
 - Mend の App の料金・権限は**未確認**。インストールの画面で確かめる。
+- 2026-12-02 にアプリを入れて確かめたこと:
+  - Dependency Dashboard (issue #4) に、固定箇所がすべて出た。グループ (ArgoCD の chart、Kyverno、Go) と対象外 (kubectl のマイナー以上、promtool、自分のイメージ) も設定どおりだった。
+  - 試しに gitleaks 8.30.1 の PR (#5) を作らせた。【Mend の App は `mise.lock` も更新した】(上の未確認が片付いた)。チェックサムは gitleaks の公式の `checksums.txt` と 5 つとも一致した。CI (checks、plan) と `renovate/stability-days` が通った。
+  - Mend の App は「Renovate Only」(有料の契約は不要)、モードは「Scan and Alert」(「Scan Only」は silent で PR を作らない) にした。
