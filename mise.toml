@@ -1,6 +1,7 @@
 # このリポジトリで使うツールの版を固定する。手元と CI で同じ版を使うため。
 # 使い方: `mise install` (このディレクトリでは、ここに書いた版が優先される)
-# 版の更新は、フェーズ 3 以降 Renovate に任せる。
+# 版の更新は Renovate が PR で行い、mise.lock も `mise lock` で更新する (.github/renovate.json5、ADR 0013)。
+# 【kubectl のマイナー以上と promtool は Renovate の対象外】下のコメントのとおり、人が合わせる。
 #
 # 【タグは後から付け替えられる】そのため、版の番号ではなく、mise.lock のチェックサムでバイナリそのものを固定する (ADR 0005)。
 #   初回・更新時: `mise lock` (更新は `mise lock --bump <tool>`) → mise.lock の差分を確認してコミット

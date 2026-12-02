@@ -1,0 +1,113 @@
+// Renovate の設定 (フェーズ 3 のステップ 8、ADR 0013)。
+// 版を固定したもの (ADR 0005) を、Renovate が PR で上げる。マージは人が行う (マージすると ArgoCD がクラスタに入れるものがあるため)。
+// 確かめた資料: Renovate のドキュメント (45.12.1 のソースの docs/usage/configuration-options.md と各 manager の readme)。
+{
+  $schema: 'https://docs.renovatebot.com/renovate-schema.json',
+  // config:recommended に、digest の固定 (Docker、GitHub Actions) などを足したもの
+  extends: ['config:best-practices'],
+  timezone: 'Asia/Tokyo',
+  // 【PR は週に 1 回、まとめて来る】月曜の 4 時より前 (Renovate の schedule:earlyMondays)。脆弱性の修正は schedule に関係なく来る
+  schedule: ['* 0-3 * * 1'],
+  // 【公開から 7 日たった版だけを提案する】公開の直後に取り下げ・差し替えられた版 (乗っ取られた版を含む) を避けるため。
+  // strict: 7 日たっていない版の PR は作らない (Dependency Dashboard の issue に「待ち」として出る)
+  minimumReleaseAge: '7 days',
+  internalChecksFilter: 'strict',
+  prConcurrentLimit: 5,
+
+  // pre-commit のフックは、既定では対象外 (opt-in)。rev は SHA で固定し、末尾に `# frozen: v…` を書いている
+  'pre-commit': {
+    enabled: true,
+  },
+  // ArgoCD の Application の chart の版 (targetRevision)。既定ではどのファイルも対象にならないので、場所を書く
+  argocd: {
+    managerFilePatterns: ['/^gitops/apps/.+\\.yaml$/'],
+  },
+
+  customManagers: [
+    {
+      // workflow の MISE_VERSION (mise-action に渡す mise の版)
+      customType: 'regex',
+      managerFilePatterns: ['/^\\.github/workflows/.+\\.ya?ml$/'],
+      matchStrings: ['MISE_VERSION: "(?<currentValue>[^"]+)"'],
+      datasourceTemplate: 'github-releases',
+      depNameTemplate: 'jdx/mise',
+      extractVersionTemplate: '^v(?<version>.+)$',
+      versioningTemplate: 'semver',
+    },
+    {
+      // kind 用のスクリプトの ArgoCD の chart の版 (GKE は terraform/platform/argocd.tf の helm_release)
+      customType: 'regex',
+      managerFilePatterns: ['/^scripts/kind-up\\.sh$/'],
+      matchStrings: ['ARGOCD_CHART_VERSION="(?<currentValue>[^"]+)"'],
+      datasourceTemplate: 'helm',
+      registryUrlTemplate: 'https://argoproj.github.io/argo-helm',
+      depNameTemplate: 'argo-cd',
+      versioningTemplate: 'semver',
+    },
+    {
+      customType: 'regex',
+      managerFilePatterns: ['/^scripts/kind-up\\.sh$/'],
+      matchStrings: ['ARGOCD_APPS_CHART_VERSION="(?<currentValue>[^"]+)"'],
+      datasourceTemplate: 'helm',
+      registryUrlTemplate: 'https://argoproj.github.io/argo-helm',
+      depNameTemplate: 'argocd-apps',
+      versioningTemplate: 'semver',
+    },
+    {
+      // kind の node のイメージ (タグと digest)
+      customType: 'regex',
+      managerFilePatterns: ['/^kind/cluster\\.yaml$/'],
+      matchStrings: ['image: (?<depName>kindest/node):(?<currentValue>v[^@\\s]+)@(?<currentDigest>sha256:[a-f0-9]{64})'],
+      datasourceTemplate: 'docker',
+      versioningTemplate: 'docker',
+    },
+  ],
+
+  packageRules: [
+    {
+      // 【自分のイメージ (GHCR) は Renovate で上げない】dev は CI (deploy-dev)、prod は昇格の PR (scripts/promote.sh) で書き換える (ADR 0009)
+      matchPackageNames: ['ghcr.io/someone785/**'],
+      enabled: false,
+    },
+    {
+      // Go のモジュール。サービスと雛形 (templates/service-go/) の go.mod を 1 つの PR で上げ、雛形が古いまま残らないようにする (ADR 0011)
+      matchManagers: ['gomod'],
+      groupName: 'Go modules',
+      postUpdateOptions: ['gomodTidy'],
+    },
+    {
+      // Go 本体。mise (手元と CI) と Dockerfile のビルド用のイメージを同じ版にする (mise.toml のコメント)
+      matchDepNames: ['go', 'golang'],
+      matchManagers: ['mise', 'dockerfile'],
+      groupName: 'Go',
+    },
+    {
+      // ArgoCD の chart。GKE (Terraform) と kind (スクリプト) を同じ版にする
+      matchDepNames: ['argo-cd', 'argocd-apps'],
+      groupName: 'ArgoCD charts',
+    },
+    {
+      // Kyverno の chart (クラスタ) と CLI (手元と CI の kyverno test) を同じ版にする (mise.toml のコメント)
+      matchDepNames: ['kyverno'],
+      groupName: 'Kyverno',
+    },
+    {
+      // kind と node のイメージは組で出る (node のイメージは kind の版ごとに作られる)
+      matchDepNames: ['kind', 'kindest/node'],
+      groupName: 'kind',
+    },
+    {
+      // 【kubectl はクラスタの版と ±1 マイナー以内】GKE のクラスタは自動で上がるので、マイナー以上は人がクラスタに合わせて上げる
+      matchManagers: ['mise'],
+      matchDepNames: ['kubectl'],
+      matchUpdateTypes: ['major', 'minor'],
+      enabled: false,
+    },
+    {
+      // 【promtool は OTel Demo の chart に同梱の Prometheus と版をそろえる】単独では上げない。chart を上げる PR で、人が合わせる
+      matchManagers: ['mise'],
+      matchDepNames: ['promtool'],
+      enabled: false,
+    },
+  ],
+}
