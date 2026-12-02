@@ -1,0 +1,17 @@
+# stargazer の prod。【このファイルは最初の昇格のときに scripts/promote.sh が雛形から作る】(ADR 0011)
+# dev で確かめた digest を、昇格の PR で持ってくる (ADR 0009)。
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: stargazer-prod
+resources:
+- ../../base
+labels:
+- pairs:
+    app.kubernetes.io/environment: prod
+# prod は 2 台にして、1 台が止まっても応答できるようにする
+replicas:
+- count: 2
+  name: stargazer
+images:
+- digest: sha256:76b9793524cc79eac70cb5500d40c59ec5ff3705c477fef7f58b3307ba7d06a7
+  name: ghcr.io/someone785/stargazer
