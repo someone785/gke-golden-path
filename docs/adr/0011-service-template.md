@@ -29,3 +29,6 @@
 - 【雛形と greeter は別々に変わる】greeter を直しても雛形には反映されない。雛形に入れたい直しは、`templates/service-go/` にも入れる。
 - 【Go の依存 (go.sum) も雛形に入っている】Renovate (フェーズ 3 のステップ 8) で、雛形の go.mod も更新の対象にする。
 - 2026-12-02 に手元 (リポジトリのコピー) で確かめたこと: `stargazer` を作り、テスト・`kustomize build`・イメージのビルド・trivy (0 件) が通った。同じ名前での 2 回目の実行と、不正な名前は止まった。digest のない dev の overlay に `kustomize edit set image` で digest を足せた。
+- 2026-12-02 に kind で通しで確かめたこと: `scripts/new-service.sh stargazer` → PR #2 (CI が通り、PR の署名のイメージは Kyverno が拒否) → マージ → deploy-dev → `stargazer-dev` が Running → `scripts/promote.sh stargazer` が prod の overlay を雛形から作って PR #3 → マージ → `stargazer-prod` (2 台) が Running。新しいサービスのために、CI・ApplicationSet・Kyverno のどれにも手を入れなかった。
+- 【マージの直後、Application ができるまで数分かかる】ApplicationSet が Git を読み直すまで待つ。
+- 【images.yml は全サービスをビルドする】サービスを足すと、ほかのサービスの dev の digest も変わる。prod は昇格の PR でしか変わらないので、prod への影響はない。

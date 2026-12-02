@@ -91,7 +91,13 @@
   - 新しいサービスの prod の overlay は、最初の昇格で `scripts/promote.sh` が雛形から作る
   - ci.yml に、雛形から `ci-smoke` を作って検査するステップを足した
   - 手元 (リポジトリのコピー) で `stargazer` を作り、テスト・kustomize build・イメージのビルド・trivy (0 件) が通った
-  - 次: `scripts/new-service.sh stargazer` → PR → CI → マージ → dev → 昇格 (最初の昇格で prod の overlay ができる) → prod を kind で通す
+  - 2026-12-02: kind で通しで確かめた。流れの 1〜4 が、新しいサービスでも何も足さずに動いた
+    - `scripts/new-service.sh stargazer` → PR #2 → ci (template smoke test を含む) と images が通った。GHCR の新しいパッケージは、public のリポジトリを引き継いで最初から public だった
+    - PR のイメージは PR の identity (`refs/pull/2/merge`) で署名される。kind で `--dry-run=server` すると、Kyverno が「main の CI (images.yml) の署名がない」で拒否した
+    - マージ (13:51 UTC) → images (2 分 44 秒) → deploy-dev が `deploy(dev): greeter stargazer sha-f498ec958e96` をコミット → ApplicationSet が `stargazer-dev` を作り、Pod が Running
+    - `scripts/promote.sh stargazer` → cosign verify → prod の overlay を雛形から作って PR #3 → マージ → `stargazer-prod` (2 台) が dev と同じ `76b97935…` で Running
+    - 【ApplicationSet が新しいディレクトリを見つけるまで、数分かかる】マージの直後は `stargazer-dev` の Application がない。待てば作られる
+    - 【images.yml は、`services/` が変わると全サービスをビルドする】stargazer を足しただけで greeter の dev の digest も変わった (prod は昇格するまで変わらない)。サービスが増えたら、変わったものだけをビルドするかを考える (後でやる)
 
 ## 期限 (重要)
 - 無料クレジットの期限は **2027-01-27**。課金アカウントは有料に切り替え済みなので、期限を過ぎると**実費で課金される**。
@@ -235,5 +241,6 @@ terraform show -no-color import.tfplan | grep -E '^  # |^Plan:' > ../../bootstra
 - SLI が「空」のとき (エラーが一度も起きていない)、ダッシュボードで 0 として見せるかを検討する (ポストモーテム 2026-11-14 の対策)
 - Jaeger のトレースの `Incomplete` の原因を調べる (同上)
 - フェーズ 3: Alertmanager の通知先を Slack などにする (Webhook の URL を External Secrets で渡す)
+- images.yml で、変わったサービスだけをビルドする (今は `services/` が変わると全部をビルドし、変わっていないサービスの dev の digest も変わる)。サービスが増えて時間がかかるようになったら
 - 同梱の Grafana のアラート `CartAddItemHighLatency` は、chart の不具合 (`.yml` と `*.yaml`) で読み込まれていない。上流に報告するかは未定
 - フェーズ 3: Artifact Registry の置き場所を決める。本体にあると destroy のたびにイメージが消え、同じ名前ですぐ作り直せるかも未確認 (ADR 0004 の追記) → イメージは GHCR に置くことにした (2026-11-17)。Artifact Registry を消すかは、ADR 0007 のとおり別のコミットで決める
