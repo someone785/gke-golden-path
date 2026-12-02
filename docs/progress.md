@@ -114,6 +114,13 @@
   - 2026-12-02: Mend の Renovate の App を入れた (Renovate Only、Scan and Alert)。Dependency Dashboard (issue #4) に固定箇所がすべて出た。gitleaks 8.30.1 の PR (#5) で、Renovate が `mise.lock` も更新し、チェックサムが公式の値と一致し、CI が通った (流れの保守の部分が動いた)
   - 【「Scan Only」(既定) を選ぶと silent になり、PR が来ない】登録の画面で「Scan and Alert」を選ぶ
   - 来る予定の PR で注意するもの: `ubuntu 26.04` (CI のランナー)、`kindest/node v1.37.0` (kind 0.33.0 で動くか未確認)、`opentelemetry-demo 0.42.8` (同梱の Prometheus が変わるなら promtool を合わせる)
+- **2026-12-02: フェーズ 3 のステップ 9 (External Secrets)** を書いた (ADR 0014)
+  - Secret Manager の秘密の入れ物 (`alertmanager-slack-webhook`) と API を bootstrap に足した。値は Terraform で扱わず、ユーザーが gcloud で入れる (README)
+  - 本体 (`terraform/secrets.tf`) で、ESO の KSA (`external-secrets/external-secrets`) に、その秘密を読む権限を直接付ける (GSA なし)。本体の plan は `14 to add` になる
+  - ESO (chart 2.15.0) を GKE だけに入れる。`ClusterSecretStore` に `auth` も `projectID` も書かない (GKE のメタデータサーバーから取る。プロジェクト ID を Git に書かない)
+  - Alertmanager は、ExternalSecret が作る Secret をファイルとしてマウントし、Slack に送る (`api_url_file`)
+  - 手元で確かめた: `terraform validate`、`helm template`、`amtool check-config` (v0.34.1)、ファイルがなくても Alertmanager が起動すること、pre-commit
+  - 次: bootstrap の apply → Slack の Webhook を作って値を入れる → GKE で確かめる (ステップ 7 の未確認と合わせて)
 
 ## 期限 (重要)
 - 無料クレジットの期限は **2027-01-27**。課金アカウントは有料に切り替え済みなので、期限を過ぎると**実費で課金される**。
@@ -145,6 +152,7 @@
 | 2026-12-02 | ゴールデンパスのテンプレートは、リポジトリの中の雛形とスクリプトで作る | [0011](adr/0011-service-template.md) |
 | 2026-12-02 | 新しいサービスの SLO・アラート・ダッシュボードは、同梱の監視の部品に自動で乗せる | [0012](adr/0012-slo-for-new-services.md) |
 | 2026-12-02 | 依存の更新は、Renovate の GitHub App で、週に 1 回、人がマージする PR にする | [0013](adr/0013-renovate.md) |
+| 2026-12-02 | 秘密は Secret Manager に置き、External Secrets Operator が Workload Identity (GSA なし) で読む | [0014](adr/0014-external-secrets.md) |
 | 2026-11-19 | Kyverno の ImageValidatingPolicy で署名と SBOM を確かめ、ValidatingPolicy で方針を守らせる | [0010](adr/0010-kyverno-image-validating-policy.md) |
 | 2026-11-19 | dev / prod は 1 つのクラスタの namespace で分け、dev は CI が自動で、prod は PR で入れる | [0009](adr/0009-dev-prod-and-promotion.md) |
 | 2026-11-18 | 自分でビルドしたイメージは GHCR に置く | [0007](adr/0007-image-registry-ghcr.md) |
