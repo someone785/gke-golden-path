@@ -27,6 +27,10 @@ prometheus:
         optional: true
     # 【config を書くと、chart の既定の config の receivers を置き換える】route などの既定はそのまま残る (Helm の値の合成)
     config:
+      # 【アラートの名前と severity ごとに、1 つのメッセージにする】既定 (group_by なし) では、すべてのアラートが 1 つのメッセージにまとまる。
+      # page と ticket が同じメッセージに入ると、タイトルの severity (CommonLabels) が空になった (2026-12-02)
+      route:
+        group_by: ["alertname", "severity"]
       receivers:
         - name: default-receiver
           slack_configs:
