@@ -99,6 +99,14 @@
     - 【ApplicationSet が新しいディレクトリを見つけるまで、数分かかる】マージの直後は `stargazer-dev` の Application がない。待てば作られる
     - 【Kyverno の reports-controller が再起動を繰り返していた (59 回、`kyverno` の Application が Progressing)】ログでは、バックグラウンドの検査で署名を確かめ直している最中に、リーダーの lease を更新できず (`client rate limiter Wait returned an error: context deadline exceeded`)、自分から終了していた (終了コード 0)。`verify-own-images` のバックグラウンドの検査を止めた (`evaluation.background.enabled: false`。署名は Pod を作るときだけ確かめる)。止まるかは、マージ後に再起動の回数で確かめる (未確認)
     - 【images.yml は、`services/` が変わると全サービスをビルドする】stargazer を足しただけで greeter の dev の digest も変わった (prod は昇格するまで変わらない)。サービスが増えたら、変わったものだけをビルドするかを考える (後でやる)
+- **2026-12-02: フェーズ 3 のステップ 7 (SLO とダッシュボードの自動化)** を書いた (ADR 0012)
+  - SLO の定義をサービスごとに `gitops/workloads/<名前>/slo/<名前>.sloth.yaml` に置き、`scripts/gen-slo-rules.sh` が全部を集めて、同梱の Prometheus の values (otel-demo/values-slo-rules.yaml) に入れる。部品は足さない
+  - 雛形に SLO (prod の 5xx の割合、99%) と Runbook (`templates/service-go/runbook.md`) を足した。`new-service.sh` が両方を作り、ルールを生成し直す。greeter と stargazer にも同じものを置いた
+  - Deployment (base) でトレースを OTel Demo の Collector に送り、`k8s.namespace.name` を付ける (SLI で prod だけを数えるため)。kind では Collector がないので、トレースは捨てられる
+  - ダッシュボードは同梱の Grafana の `Demo Dashboard` / `Spanmetrics Demo Dashboard` で足りる見込み (span_metrics の service_name から一覧を作る。chart 0.42.6 の JSON で確かめた)
+  - `gen-slo-rules.sh` の出力の順番を、ロケールに左右されないようにした (`LC_ALL=C sort`、glob を使わない)
+  - 手元 (リポジトリのコピー) で `new-service.sh star-gazer` を試し、`StarGazerRequestsErrorBudgetBurn` のルールができ、`--check` と promtool が通った
+  - 次: GKE で確かめる (ADR 0012 の未確認: `k8s_namespace_name` のラベル、`span_kind` の値、ダッシュボードの一覧)。ステップ 9・10 と合わせて GKE を動かす
 
 ## 期限 (重要)
 - 無料クレジットの期限は **2027-01-27**。課金アカウントは有料に切り替え済みなので、期限を過ぎると**実費で課金される**。
@@ -128,6 +136,7 @@
 | 2026-11-08 | ArgoCD は認証なしでリポジトリを読む。クラスタを動かすときは public にする (公開の前に gitleaks で全履歴を検査した)。2026-11-11 時点では、動かしていない間は private に戻している | — |
 | 2026-11-18 | リポジトリは常に public にする (2026-11-19 に public にした) (kind をたびたび動かすため。公開の前に gitleaks で全履歴を検査した) | — |
 | 2026-12-02 | ゴールデンパスのテンプレートは、リポジトリの中の雛形とスクリプトで作る | [0011](adr/0011-service-template.md) |
+| 2026-12-02 | 新しいサービスの SLO・アラート・ダッシュボードは、同梱の監視の部品に自動で乗せる | [0012](adr/0012-slo-for-new-services.md) |
 | 2026-11-19 | Kyverno の ImageValidatingPolicy で署名と SBOM を確かめ、ValidatingPolicy で方針を守らせる | [0010](adr/0010-kyverno-image-validating-policy.md) |
 | 2026-11-19 | dev / prod は 1 つのクラスタの namespace で分け、dev は CI が自動で、prod は PR で入れる | [0009](adr/0009-dev-prod-and-promotion.md) |
 | 2026-11-18 | 自分でビルドしたイメージは GHCR に置く | [0007](adr/0007-image-registry-ghcr.md) |
