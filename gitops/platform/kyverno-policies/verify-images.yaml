@@ -16,6 +16,13 @@ spec:
   # kind で、作ったばかりのクラスタの最初の検証が `context deadline exceeded` で失敗し、2 回目は通った (2026-11-19)。上限の 30 秒にする
   webhookConfiguration:
     timeoutSeconds: 30
+  # 【バックグラウンドの検査では、署名を確かめ直さない】確かめるのは Pod を作るとき (admission) だけにする。
+  # 既定では、reports-controller が 1 時間ごとに、動いている Pod のイメージを Sigstore と GHCR に問い合わせて確かめ直す。
+  # digest で固定したイメージの署名は後から変わらないので、得るものが少ない。
+  # kind で、この確かめ直しの最中に reports-controller がリーダーの lease を更新できずに終了し、再起動を繰り返した (2026-12-02)
+  evaluation:
+    background:
+      enabled: false
   matchConstraints:
     resourceRules:
       - apiGroups: [""]

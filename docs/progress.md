@@ -97,6 +97,7 @@
     - マージ (13:51 UTC) → images (2 分 44 秒) → deploy-dev が `deploy(dev): greeter stargazer sha-f498ec958e96` をコミット → ApplicationSet が `stargazer-dev` を作り、Pod が Running
     - `scripts/promote.sh stargazer` → cosign verify → prod の overlay を雛形から作って PR #3 → マージ → `stargazer-prod` (2 台) が dev と同じ `76b97935…` で Running
     - 【ApplicationSet が新しいディレクトリを見つけるまで、数分かかる】マージの直後は `stargazer-dev` の Application がない。待てば作られる
+    - 【Kyverno の reports-controller が再起動を繰り返していた (59 回、`kyverno` の Application が Progressing)】ログでは、バックグラウンドの検査で署名を確かめ直している最中に、リーダーの lease を更新できず (`client rate limiter Wait returned an error: context deadline exceeded`)、自分から終了していた (終了コード 0)。`verify-own-images` のバックグラウンドの検査を止めた (`evaluation.background.enabled: false`。署名は Pod を作るときだけ確かめる)。止まるかは、マージ後に再起動の回数で確かめる (未確認)
     - 【images.yml は、`services/` が変わると全サービスをビルドする】stargazer を足しただけで greeter の dev の digest も変わった (prod は昇格するまで変わらない)。サービスが増えたら、変わったものだけをビルドするかを考える (後でやる)
 
 ## 期限 (重要)
