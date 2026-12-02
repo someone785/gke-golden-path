@@ -35,3 +35,5 @@
   - span_metrics のメトリクスに、resource の属性 `k8s.namespace.name` が残り、Prometheus で `k8s_namespace_name` のラベルになるか (なければ SLI が空になり、アラートが鳴らない)。
   - `span_kind` の値が `SPAN_KIND_SERVER` か (`status_code="STATUS_CODE_ERROR"` はフェーズ 2 で確かめた形に合わせた)。
   - 新しいサービスが、同梱の Grafana のダッシュボードの service の一覧に出るか。
+- 2026-12-02 に GKE で確かめた (上の未確認が片付いた): stargazer-prod へのリクエストで、span_metrics に `k8s_namespace_name="stargazer-prod"` と `span_kind="SPAN_KIND_SERVER"` が付いた。400 は `STATUS_CODE_UNSET` で失敗に数えない。同梱の Grafana の `Demo Dashboard` の service の一覧に、`stargazer` が自動で出た。
+- 【エラーが 1 件もないうちは SLO の値が空】エラーの数の系列がないため。エラーが起きれば値が出て、アラートも働く。

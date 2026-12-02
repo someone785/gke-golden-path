@@ -34,3 +34,8 @@
   - KSA への直接の権限で、ESO が Secret Manager を読めるか。
   - Workload Identity の pool がない状態 (クラスタを作る前) でも、principal に権限を付けられるか。分からないので、クラスタの後に付ける (`depends_on`)。
   - Secret Manager の料金と無料枠 (公式の料金のページを読めなかった)。秘密の版は 1 つ、読む回数は 1 時間に 1 回なので、少額のはず。
+- 2026-12-02 に GKE で確かめた:
+  - ESO が、KSA に直接付けた権限だけで Secret Manager を読み、Secret を作った (GSA なし)。上の 1 つ目の未確認が片付いた。
+  - Slack にアラートが届いた (Alertmanager の数値で送信の成功・失敗 0 を確かめた)。
+  - 権限は、クラスタを作った後に付けた (`depends_on`) ので、pool がないときに付けられるかは未確認のまま。
+- 【Alertmanager の通知を、アラートの名前と severity ごとに分ける】既定では全部が 1 つのメッセージにまとまり、page と ticket が混ざるとタイトルの severity が空になった。route に `group_by: [alertname, severity]` を足した。

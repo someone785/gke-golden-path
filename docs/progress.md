@@ -120,7 +120,23 @@
   - ESO (chart 2.15.0) を GKE だけに入れる。`ClusterSecretStore` に `auth` も `projectID` も書かない (GKE のメタデータサーバーから取る。プロジェクト ID を Git に書かない)
   - Alertmanager は、ExternalSecret が作る Secret をファイルとしてマウントし、Slack に送る (`api_url_file`)
   - 手元で確かめた: `terraform validate`、`helm template`、`amtool check-config` (v0.34.1)、ファイルがなくても Alertmanager が起動すること、pre-commit
-  - 次: bootstrap の apply → Slack の Webhook を作って値を入れる → GKE で確かめる (ステップ 7 の未確認と合わせて)
+  - 2026-12-02 (UTC): GKE でステップ 7 と 9 を確かめた (時刻は UTC。Prometheus と Alertmanager の API と、ユーザーの画面から)
+    | 時刻 | 出来事 |
+    |---|---|
+    | 15:27 | platform の apply を始めた (本体は 14 to add、platform は 2 to add) |
+    | 15:31 | Alertmanager が起動 (Secret はまだない。`optional: true` で起動した) |
+    | 15:33 | ESO が Secret Manager を読み、Secret `alertmanager-slack` ができた (`SecretSynced`)。**GSA なし、KSA に直接付けた権限で読めた** |
+    | 15:36 | `CheckoutPlaceOrderErrorBudgetBurn` (page と ticket) が鳴り、Slack に届いた |
+    | 15:39 | 試しのアラート `PipelineTest` を Alertmanager に送った → 15:41 に Slack に届いた (送信 2、失敗 0) |
+    | 15:43 | stargazer-prod にリクエストを送り、span_metrics に `k8s_namespace_name="stargazer-prod"`、`span_kind="SPAN_KIND_SERVER"`、`span_name="GET /hello"` が出た。400 は `STATUS_CODE_UNSET` (失敗に数えない) |
+    | 15:44 | Slack のタイトルの severity が空だったのを直した設定 (`group_by: [alertname, severity]`) が ArgoCD で入り、Alertmanager が作り直された |
+    | 15:50 | Grafana の `Demo Dashboard` で、service に `stargazer` が出て、`GET /hello` のリクエスト数と時間が見えた (ダッシュボードは足していない) |
+    | 15:57 | Kyverno の reports-controller は 25 分で再起動 0 回、`kyverno` は Synced / Healthy |
+    - スクリーンショット: `docs/demo/images/phase3/01〜03` (Slack の表示名は塗りつぶした)
+    - 【クラスタを作った直後に、checkout の page のアラートが一度鳴る】起動中の約 15 分で、注文の約 15% が失敗した (依存するサービスがそろう前の注文)。数分で 5 分の窓は 0 に戻る。作り直すたびに起きる
+    - 【エラーが 1 件もないサービスの SLO の値は空になる】エラーの数の系列がないため (checkout で分かっていたことと同じ。「後でやる」)
+    - 【page と ticket が 1 つのメッセージにまとまると、タイトルの severity が空になった】Alertmanager の route に `group_by: [alertname, severity]` を足した
+    - Kyverno の reports-controller の再起動が止まったかは、バックグラウンドの検査の間隔 (1 時間) を超えて見ていないので、まだ確定ではない
 
 ## 期限 (重要)
 - 無料クレジットの期限は **2027-01-27**。課金アカウントは有料に切り替え済みなので、期限を過ぎると**実費で課金される**。
