@@ -142,7 +142,7 @@ terraform -chdir=platform init -backend-config=../backend.hcl
 【別のリポジトリで試すとき】`terraform/bootstrap/variables.tf` の `github_repository` と、`terraform/platform/variables.tf` の `gitops_repo_url` を自分のリポジトリに変える。
 
 ### 3. クラスタを作る (課金が始まる)
-【先に確かめる】[GitHub Status](https://www.githubstatus.com/) で障害がないこと。ArgoCD は認証なしでリポジトリを読むので、リポジトリが public であること。
+【先に確かめる】ArgoCD は認証なしでリポジトリを読むので、リポジトリが public であること。
 
 ```bash
 gh repo edit <OWNER>/gke-golden-path --visibility public --accept-visibility-change-consequences
@@ -184,7 +184,6 @@ cd terraform/platform
 terraform plan -destroy -out=destroy.tfplan && terraform apply destroy.tfplan && rm destroy.tfplan
 cd ..
 terraform plan -destroy -out=destroy.tfplan && terraform apply destroy.tfplan && rm destroy.tfplan
-gh repo edit <OWNER>/gke-golden-path --visibility private --accept-visibility-change-consequences
 ```
 
 ## 費用の目安
