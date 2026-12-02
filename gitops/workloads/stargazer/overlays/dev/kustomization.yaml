@@ -8,5 +8,6 @@ resources:
 labels:
 - pairs:
     app.kubernetes.io/environment: dev
-# 【images (digest) はここに書かない】最初の main のビルドの後に、CI (images.yml の deploy-dev) が `kustomize edit set image` で足す。
-# それまでの数分は、digest がないので Kyverno に Pod の作成を拒否される (ADR 0011)
+images:
+- digest: sha256:76b9793524cc79eac70cb5500d40c59ec5ff3705c477fef7f58b3307ba7d06a7
+  name: ghcr.io/someone785/stargazer
