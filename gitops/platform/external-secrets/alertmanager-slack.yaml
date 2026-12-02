@@ -1,0 +1,25 @@
+# Alertmanager の通知先 (Slack の Incoming Webhook の URL) を、Secret Manager から Kubernetes の Secret にする (ADR 0014)。
+# Alertmanager は、この Secret をファイルとしてマウントして読む (gitops/workloads/otel-demo/values.yaml の extraSecretMounts)。
+# 【URL を Git にもマニフェストにも書かない】Webhook の URL を知っていれば、誰でもそのチャンネルに投稿できるため。
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: alertmanager-slack
+  # 【Alertmanager と同じ namespace】Secret は namespace をまたいでマウントできない
+  namespace: otel-demo
+spec:
+  # Secret Manager の値を変えたら、最長 1 時間で Secret に反映される (読む回数を抑えるため)
+  refreshInterval: 1h
+  secretStoreRef:
+    kind: ClusterSecretStore
+    name: gcp-secret-manager
+  target:
+    name: alertmanager-slack
+    # Secret の持ち主を ExternalSecret にし、ExternalSecret を消すと Secret も消えるようにする
+    creationPolicy: Owner
+  data:
+    - secretKey: url
+      remoteRef:
+        # terraform/bootstrap/secrets.tf で作った秘密。値はユーザーが gcloud で入れる
+        key: alertmanager-slack-webhook
+        version: latest

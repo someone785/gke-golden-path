@@ -15,6 +15,30 @@ prometheus:
     resources:
       limits:
         memory: 64Mi
+    # Slack の Webhook の URL を、External Secrets が作る Secret (gitops/platform/external-secrets/alertmanager-slack.yaml) から読む (ADR 0014)。
+    # 【subPath を使わない】subPath でマウントしたファイルは、Secret が後から変わっても更新されない
+    extraSecretMounts:
+      - name: slack-webhook
+        mountPath: /etc/alertmanager/secrets/slack
+        secretName: alertmanager-slack
+        readOnly: true
+        # 【Secret がまだなくても Pod を起動する】ESO が Secret を作るのは、ESO と otel-demo の両方が入った後になるため。
+        # Secret ができると、kubelet がファイルを置く (1 分ほどかかる)
+        optional: true
+    # 【config を書くと、chart の既定の config の receivers を置き換える】route などの既定はそのまま残る (Helm の値の合成)
+    config:
+      receivers:
+        - name: default-receiver
+          slack_configs:
+            # URL はファイルから読む (Alertmanager の api_url_file)。値を設定ファイル (ConfigMap) に書かずに済む
+            - api_url_file: /etc/alertmanager/secrets/slack/url
+              send_resolved: true
+              # 【{{ }} は Alertmanager のテンプレート】chart は config を toYaml でそのまま書くので、Helm には解釈されない
+              title: '[{{ .Status | toUpper }}] {{ .CommonLabels.alertname }} ({{ .CommonLabels.severity }})'
+              text: |-
+                {{ range .Alerts }}{{ .Annotations.summary }}
+                Runbook: {{ .Annotations.runbook_url }}
+                {{ end }}
   # 【OTel Demo の values では無効】無効のままだと、ルールを変えても Prometheus が読み直さない
   # (Deployment に設定の checksum の annotation もないため、Pod も作り直されない)
   configmapReload:

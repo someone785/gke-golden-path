@@ -11,6 +11,8 @@ resource "google_project_service" "this" {
     "iam.googleapis.com",
     "iamcredentials.googleapis.com",
     "sts.googleapis.com",
+    # 秘密の置き場 (secrets.tf)。クラスタを消しても値を残すため、bootstrap で管理する
+    "secretmanager.googleapis.com",
   ])
 
   service = each.key

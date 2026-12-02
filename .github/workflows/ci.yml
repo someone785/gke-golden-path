@@ -126,7 +126,7 @@ jobs:
         working-directory: terraform
         run: terraform init -input=false -backend-config="bucket=${TF_VAR_project_id}-tfstate"
 
-      # 【plan はクラスタがないときは「13 to add」になるのが正常】作っては消す運用のため
+      # 【plan はクラスタがないときは「14 to add」になるのが正常】作っては消す運用のため
       - name: terraform plan
         working-directory: terraform
         run: |

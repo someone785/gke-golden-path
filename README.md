@@ -123,6 +123,12 @@ terraform output -raw workload_identity_provider | gh secret set GCP_WIF_PROVIDE
 gcloud config get-value project 2>/dev/null | gh secret set GCP_PROJECT_ID --repo <OWNER>/gke-golden-path
 ```
 
+(任意) アラートを Slack に送るなら、Slack の Incoming Webhook の URL を Secret Manager に入れる (ADR 0014)。
+URL は秘密 (知っていれば誰でも投稿できる) なので、コマンドの引数やファイルに残さず、標準入力から渡す。
+```bash
+read -rs SLACK_URL && printf '%s' "$SLACK_URL" | gcloud secrets versions add alertmanager-slack-webhook --data-file=- && unset SLACK_URL
+```
+
 本体と platform の設定ファイルを作る (どちらも gitignore 済み)。
 ```bash
 cd ..
@@ -141,7 +147,7 @@ terraform -chdir=platform init -backend-config=../backend.hcl
 ```bash
 gh repo edit <OWNER>/gke-golden-path --visibility public --accept-visibility-change-consequences
 cd terraform
-terraform plan -out=main.tfplan            # Plan: 13 to add
+terraform plan -out=main.tfplan            # Plan: 14 to add
 terraform apply main.tfplan && rm main.tfplan   # 約 10 分
 gcloud container clusters get-credentials gke-golden-path --zone asia-northeast1-a   # 作り直すたびに必要
 kubectl get nodes                          # Ready
@@ -152,7 +158,7 @@ kubectl get nodes                          # Ready
 cd platform
 terraform plan -out=platform.tfplan        # Plan: 2 to add
 terraform apply platform.tfplan && rm platform.tfplan
-kubectl get applications -n argocd         # root と otel-demo が Synced / Healthy になるまで待つ (数分)
+kubectl get applications -n argocd         # すべて Synced / Healthy になるまで待つ (数分)
 kubectl get pods -n otel-demo              # すべて Running
 ```
 
