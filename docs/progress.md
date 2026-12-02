@@ -86,7 +86,12 @@
   - kyverno CLI 1.19.2 を mise で入れた (チェックサムは公式の値と一致)
   - 2026-11-19: kind で確かめた。Kyverno と 2 つのポリシーが入り (READY)、既存の namespace にもラベルが付いた。`--dry-run=server` で、正しい Pod は通り、違反した 4 種類と署名のない自分のイメージは拒否された (流れの 4 が動いた)
   - 初回の署名の検証が既定の 10 秒で時間切れになったので、上限の 30 秒にした
-  - 次: ステップ 6 (テンプレート化)
+- **2026-12-02: フェーズ 3 のステップ 6 (テンプレート)** を書いた (ADR 0011)
+  - `templates/service-go/` (greeter から作った雛形。目印は `__SERVICE__`)、`scripts/new-service.sh <名前>`
+  - 新しいサービスの prod の overlay は、最初の昇格で `scripts/promote.sh` が雛形から作る
+  - ci.yml に、雛形から `ci-smoke` を作って検査するステップを足した
+  - 手元 (リポジトリのコピー) で `stargazer` を作り、テスト・kustomize build・イメージのビルド・trivy (0 件) が通った
+  - 次: `scripts/new-service.sh stargazer` → PR → CI → マージ → dev → 昇格 (最初の昇格で prod の overlay ができる) → prod を kind で通す
 
 ## 期限 (重要)
 - 無料クレジットの期限は **2027-01-27**。課金アカウントは有料に切り替え済みなので、期限を過ぎると**実費で課金される**。
@@ -115,6 +120,7 @@
 | 2026-11-08 | ツールは、タグではなくチェックサム (`mise.lock`) とコミット SHA で固定する | [0005](adr/0005-pin-tools-by-checksum-and-sha.md) |
 | 2026-11-08 | ArgoCD は認証なしでリポジトリを読む。クラスタを動かすときは public にする (公開の前に gitleaks で全履歴を検査した)。2026-11-11 時点では、動かしていない間は private に戻している | — |
 | 2026-11-18 | リポジトリは常に public にする (2026-11-19 に public にした) (kind をたびたび動かすため。公開の前に gitleaks で全履歴を検査した) | — |
+| 2026-12-02 | ゴールデンパスのテンプレートは、リポジトリの中の雛形とスクリプトで作る | [0011](adr/0011-service-template.md) |
 | 2026-11-19 | Kyverno の ImageValidatingPolicy で署名と SBOM を確かめ、ValidatingPolicy で方針を守らせる | [0010](adr/0010-kyverno-image-validating-policy.md) |
 | 2026-11-19 | dev / prod は 1 つのクラスタの namespace で分け、dev は CI が自動で、prod は PR で入れる | [0009](adr/0009-dev-prod-and-promotion.md) |
 | 2026-11-18 | 自分でビルドしたイメージは GHCR に置く | [0007](adr/0007-image-registry-ghcr.md) |

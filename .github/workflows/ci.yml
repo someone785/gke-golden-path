@@ -79,6 +79,17 @@ jobs:
             echo "::endgroup::"
           done
 
+      # ゴールデンパスのテンプレート (templates/service-go/) から試しにサービスを作り、images.yml と同じ検査が通るかを見る (ADR 0011)。
+      # 【雛形が壊れたまま放置されないように、毎回確かめる】作ったファイルは CI の作業ディレクトリにだけ残り、コミットしない。
+      # 【最後のステップに置く】作ったファイルが、ほかの検査 (pre-commit、kustomize build) に混ざらないように
+      - name: template smoke test
+        run: |
+          scripts/new-service.sh ci-smoke
+          (cd services/ci-smoke && go vet ./... && go test -race -count=1 ./...)
+          kustomize build gitops/workloads/ci-smoke/overlays/dev > /dev/null
+          docker build -q -t ci-smoke:test services/ci-smoke
+          trivy image --quiet --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 ci-smoke:test
+
   # 本体の terraform plan。bootstrap は state がローカルにあり、platform はクラスタがないと plan できないので対象外
   plan:
     runs-on: ubuntu-24.04

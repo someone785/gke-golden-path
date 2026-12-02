@@ -85,6 +85,7 @@ Terraform は 3 つに分けている ([ADR 0004](docs/adr/0004-terraform-split.
 | イメージは Cosign で keyless 署名し、SBOM は Syft で作って attestation として付ける | [0008](docs/adr/0008-keyless-signing-and-sbom.md) |
 | dev / prod は namespace で分け、dev は CI が自動で、prod は PR で入れる | [0009](docs/adr/0009-dev-prod-and-promotion.md) |
 | Kyverno の ImageValidatingPolicy で署名と SBOM を確かめ、ValidatingPolicy で方針を守らせる | [0010](docs/adr/0010-kyverno-image-validating-policy.md) |
+| テンプレートは、リポジトリの中の雛形とスクリプトで作る | [0011](docs/adr/0011-service-template.md) |
 
 ## 再現の手順
 
@@ -205,8 +206,9 @@ gitops/
   platform/kyverno-policies/  Kyverno のポリシーと、kyverno test のテスト
   workloads/          自分のサービスの Kustomize (base、overlays/dev・prod) と、OTel Demo の values
 services/             自分のサービス (Go)
+templates/service-go/ ゴールデンパスの雛形 (scripts/new-service.sh で新しいサービスを作る)
 kind/                 手元の kind のクラスタとルートの Application
-scripts/              SLO のルールの生成、kind の作成・削除、prod への昇格 (promote.sh)
+scripts/              新しいサービスの作成 (new-service.sh)、prod への昇格 (promote.sh)、SLO のルールの生成、kind の作成・削除
 .github/workflows/    CI (検査と terraform plan、イメージのビルド・検査・SBOM・署名)
 docs/
   demo/               各フェーズのデモの記録とスクリーンショット
