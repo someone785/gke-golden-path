@@ -9,5 +9,5 @@ labels:
 - pairs:
     app.kubernetes.io/environment: dev
 images:
-- digest: sha256:76b9793524cc79eac70cb5500d40c59ec5ff3705c477fef7f58b3307ba7d06a7
+- digest: sha256:b3452a7b544922b9c265c8261df48411e3d943189636c84024be177b7e1063ad
   name: ghcr.io/someone785/stargazer

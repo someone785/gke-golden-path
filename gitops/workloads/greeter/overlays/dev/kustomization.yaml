@@ -10,5 +10,5 @@ labels:
     app.kubernetes.io/environment: dev
 # 【手で書き換えない】CI が `kustomize edit set image` で書き換える
 images:
-- digest: sha256:d38b409ac7395b27bd2f87b92228a09fc8862662fa28656c11c873fa826f4173
+- digest: sha256:bcfe77f8a432dd0b3c6b36e08d06836ad33fd4bf34f91b57a81298b39a769be7
   name: ghcr.io/someone785/greeter
