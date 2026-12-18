@@ -14,7 +14,7 @@ spec:
   sources:
     - repoURL: https://open-telemetry.github.io/opentelemetry-helm-charts
       chart: opentelemetry-demo
-      targetRevision: 0.42.6 # アプリ 3.1.0、2026-10-21 公開。【上げるときは mise.toml の promtool の版も、同梱の Prometheus に合わせる】
+      targetRevision: 0.43.1 # アプリ 3.1.0、2026-10-21 公開。【上げるときは mise.toml の promtool の版も、同梱の Prometheus に合わせる】
       helm:
         # 【$values はパスの先頭にだけ書ける。パスは ref のリポジトリのルートからの相対】(ArgoCD のドキュメント)
         valueFiles:
